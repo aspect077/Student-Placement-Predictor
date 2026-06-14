@@ -1,0 +1,883 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Student Placement Predictor</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --navy:    #0D1B2A;
+      --ink:     #1B2B3B;
+      --blue:    #2563EB;
+      --blue-lt: #EFF6FF;
+      --blue-md: #BFDBFE;
+      --teal:    #0891B2;
+      --teal-lt: #ECFEFF;
+      --green:   #059669;
+      --green-lt:#ECFDF5;
+      --red:     #DC2626;
+      --red-lt:  #FEF2F2;
+      --slate:   #64748B;
+      --border:  #E2E8F0;
+      --bg:      #F8FAFC;
+      --white:   #FFFFFF;
+      --radius:  12px;
+      --radius-sm: 8px;
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: var(--bg);
+      min-height: 100vh;
+      color: var(--ink);
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+      padding: 40px 16px 60px;
+    }
+
+    .card {
+      width: 100%;
+      max-width: 680px;
+      background: var(--white);
+      border-radius: 20px;
+      border: 1px solid var(--border);
+      overflow: hidden;
+      box-shadow: 0 2px 24px rgba(13,27,42,0.06);
+    }
+
+    /* ── Header ── */
+    .header {
+      background: var(--navy);
+      padding: 36px 40px 32px;
+      position: relative;
+      overflow: hidden;
+    }
+    .header::before {
+      content: '';
+      position: absolute;
+      top: -60px; right: -60px;
+      width: 220px; height: 220px;
+      border-radius: 50%;
+      background: rgba(37,99,235,0.18);
+    }
+    .header::after {
+      content: '';
+      position: absolute;
+      bottom: -40px; left: 40px;
+      width: 140px; height: 140px;
+      border-radius: 50%;
+      background: rgba(8,145,178,0.12);
+    }
+    .header-inner { position: relative; z-index: 1; }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(37,99,235,0.25);
+      border: 1px solid rgba(37,99,235,0.4);
+      color: #93C5FD;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.8px;
+      text-transform: uppercase;
+      padding: 5px 12px;
+      border-radius: 99px;
+      margin-bottom: 16px;
+    }
+    .badge svg { width: 12px; height: 12px; }
+    .header h1 {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 28px;
+      font-weight: 700;
+      color: #F0F4FF;
+      line-height: 1.2;
+      margin-bottom: 8px;
+    }
+    .header p {
+      font-size: 14px;
+      color: #94A3B8;
+      line-height: 1.6;
+    }
+
+    /* ── Progress ── */
+    .progress-wrap { padding: 24px 40px 0; }
+    .step-labels {
+      display: flex;
+      margin-bottom: 10px;
+    }
+    .slbl {
+      flex: 1;
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: #CBD5E1;
+      text-align: center;
+      transition: color 0.25s;
+    }
+    .slbl.active { color: var(--blue); }
+    .slbl.done   { color: var(--teal); }
+    .bar-track {
+      height: 4px;
+      background: var(--border);
+      border-radius: 99px;
+      overflow: hidden;
+    }
+    .bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--blue), var(--teal));
+      border-radius: 99px;
+      transition: width 0.4s ease;
+    }
+
+    /* ── Body ── */
+    .body { padding: 28px 40px 36px; }
+    .step { display: none; }
+    .step.active { display: block; }
+
+    .step-heading {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 4px;
+    }
+    .step-heading .icon-wrap {
+      width: 36px; height: 36px;
+      border-radius: var(--radius-sm);
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+    }
+    .icon-wrap.blue  { background: var(--blue-lt); }
+    .icon-wrap.teal  { background: var(--teal-lt); }
+    .icon-wrap.green { background: var(--green-lt); }
+    .icon-wrap svg { width: 18px; height: 18px; }
+    .icon-wrap.blue  svg { color: var(--blue); }
+    .icon-wrap.teal  svg { color: var(--teal); }
+    .icon-wrap.green svg { color: var(--green); }
+    .step-heading h2 {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--navy);
+    }
+    .step-sub {
+      font-size: 13px;
+      color: var(--slate);
+      margin-bottom: 22px;
+      padding-left: 46px;
+    }
+
+    /* ── Form Grid ── */
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+    .fgrp { display: flex; flex-direction: column; gap: 6px; }
+    .fgrp label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--slate);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    .fgrp input, .fgrp select {
+      height: 42px;
+      padding: 0 14px;
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-sm);
+      font-family: 'Inter', sans-serif;
+      font-size: 14px;
+      color: var(--ink);
+      background: var(--bg);
+      outline: none;
+      transition: border-color 0.15s, box-shadow 0.15s, background 0.15s;
+      appearance: none;
+      -webkit-appearance: none;
+    }
+    .fgrp select {
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2364748B' stroke-width='2.5'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 14px center;
+      padding-right: 36px;
+    }
+    .fgrp input:focus, .fgrp select:focus {
+      border-color: var(--blue);
+      background: var(--white);
+      box-shadow: 0 0 0 3px rgba(37,99,235,0.1);
+    }
+    .fgrp .hint { font-size: 11px; color: #94A3B8; }
+
+    /* ── Sliders ── */
+    .slider-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    input[type=range] {
+      flex: 1;
+      -webkit-appearance: none;
+      height: 5px;
+      background: var(--border);
+      border-radius: 99px;
+      border: none;
+      outline: none;
+      cursor: pointer;
+    }
+    input[type=range]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 20px; height: 20px;
+      border-radius: 50%;
+      background: var(--blue);
+      box-shadow: 0 0 0 3px rgba(37,99,235,0.15);
+      cursor: pointer;
+      transition: box-shadow 0.15s;
+    }
+    input[type=range]::-webkit-slider-thumb:hover {
+      box-shadow: 0 0 0 5px rgba(37,99,235,0.2);
+    }
+    .sval {
+      min-width: 38px;
+      text-align: center;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--blue);
+      background: var(--blue-lt);
+      border-radius: 6px;
+      padding: 4px 8px;
+    }
+
+    /* Divider between sections */
+    .divider {
+      border: none;
+      border-top: 1px solid var(--border);
+      margin: 24px 0;
+    }
+
+    /* ── Buttons ── */
+    .btn-row { display: flex; gap: 10px; margin-top: 28px; }
+    .btn {
+      flex: 1;
+      height: 46px;
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-sm);
+      font-family: 'Inter', sans-serif;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      transition: all 0.15s;
+      background: var(--white);
+      color: var(--ink);
+    }
+    .btn svg { width: 16px; height: 16px; flex-shrink: 0; }
+    .btn:hover { background: var(--bg); border-color: #CBD5E1; }
+    .btn:active { transform: scale(0.98); }
+    .btn.primary {
+      background: var(--blue);
+      border-color: var(--blue);
+      color: #fff;
+    }
+    .btn.primary:hover { background: #1D4ED8; border-color: #1D4ED8; }
+
+    /* ── Result Page ── */
+    #result-page { display: none; padding: 28px 40px 36px; }
+
+    .verdict-card {
+      border-radius: var(--radius);
+      padding: 28px 24px;
+      text-align: center;
+      margin-bottom: 24px;
+      border: 1.5px solid;
+      position: relative;
+      overflow: hidden;
+    }
+    .verdict-card::before {
+      content: '';
+      position: absolute;
+      top: -50px; right: -50px;
+      width: 160px; height: 160px;
+      border-radius: 50%;
+      opacity: 0.12;
+    }
+    .verdict-card.placed {
+      background: var(--green-lt);
+      border-color: #6EE7B7;
+    }
+    .verdict-card.placed::before { background: var(--green); }
+    .verdict-card.not-placed {
+      background: var(--red-lt);
+      border-color: #FCA5A5;
+    }
+    .verdict-card.not-placed::before { background: var(--red); }
+    .verdict-icon-wrap {
+      width: 56px; height: 56px;
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 14px;
+      position: relative;
+    }
+    .placed  .verdict-icon-wrap { background: #D1FAE5; }
+    .not-placed .verdict-icon-wrap { background: #FEE2E2; }
+    .verdict-icon-wrap svg { width: 28px; height: 28px; }
+    .placed .verdict-icon-wrap svg { color: var(--green); }
+    .not-placed .verdict-icon-wrap svg { color: var(--red); }
+    .verdict-title {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 22px;
+      font-weight: 700;
+      margin-bottom: 5px;
+      position: relative;
+    }
+    .placed .verdict-title { color: #065F46; }
+    .not-placed .verdict-title { color: #991B1B; }
+    .verdict-sub {
+      font-size: 13px;
+      margin-bottom: 18px;
+      position: relative;
+    }
+    .placed .verdict-sub { color: #047857; }
+    .not-placed .verdict-sub { color: #B91C1C; }
+    .conf-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--slate);
+      margin-bottom: 7px;
+      position: relative;
+    }
+    .conf-track {
+      height: 7px;
+      background: rgba(0,0,0,0.08);
+      border-radius: 99px;
+      overflow: hidden;
+      position: relative;
+    }
+    .conf-fill {
+      height: 100%;
+      border-radius: 99px;
+      transition: width 0.6s ease 0.2s;
+      width: 0%;
+    }
+    .placed .conf-fill    { background: var(--green); }
+    .not-placed .conf-fill { background: var(--red); }
+
+    /* ── Dashboard grid ── */
+    .dash-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+    .dash-card {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 18px;
+    }
+    .dash-card.full { grid-column: 1 / -1; }
+    .dash-card-title {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: var(--slate);
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .dash-card-title svg { width: 14px; height: 14px; color: var(--blue); }
+    .stat-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 6px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .stat-row:last-child { border-bottom: none; }
+    .stat-lbl { font-size: 13px; color: var(--slate); }
+    .stat-val  { font-size: 13px; font-weight: 600; color: var(--navy); }
+
+    .chart-wrap { position: relative; height: 220px; }
+
+    /* ── Footer ── */
+    .footer {
+      border-top: 1px solid var(--border);
+      padding: 16px 40px;
+      text-align: center;
+      font-size: 12px;
+      color: #94A3B8;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+    .footer svg { width: 13px; height: 13px; color: #CBD5E1; }
+    .footer a { color: var(--blue); text-decoration: none; }
+
+    @media (max-width: 540px) {
+      .header { padding: 28px 20px 24px; }
+      .body, #result-page { padding: 22px 20px 28px; }
+      .progress-wrap { padding: 20px 20px 0; }
+      .form-grid, .dash-grid { grid-template-columns: 1fr; }
+      .dash-card.full { grid-column: 1; }
+      .header h1 { font-size: 22px; }
+      .footer { padding: 14px 20px; }
+    }
+  </style>
+</head>
+<body>
+<div class="card">
+
+  <!-- Header -->
+  <div class="header">
+    <div class="header-inner">
+      <div class="badge">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+        ML-powered · Scikit-learn
+      </div>
+      <h1>Student Placement Predictor</h1>
+      <p>Enter your academic profile, skills and experience across three quick steps — our model will predict your placement likelihood instantly.</p>
+    </div>
+  </div>
+
+  <!-- Progress -->
+  <div class="progress-wrap" id="prog-wrap">
+    <div class="step-labels">
+      <div class="slbl active" id="lbl-1">Academic</div>
+      <div class="slbl" id="lbl-2">Technical</div>
+      <div class="slbl" id="lbl-3">Experience</div>
+      <div class="slbl" id="lbl-4">Result</div>
+    </div>
+    <div class="bar-track">
+      <div class="bar-fill" id="bar-fill" style="width: 25%"></div>
+    </div>
+  </div>
+
+  <!-- Steps body -->
+  <div class="body" id="steps-body">
+
+    <!-- Step 1: Academic -->
+    <div class="step active" id="step-1">
+      <div class="step-heading">
+        <div class="icon-wrap blue">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10v6M2 10l10-5 10 5-10 5-10-5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>
+        </div>
+        <h2>Academic information</h2>
+      </div>
+      <p class="step-sub">Tell us about your branch, college, and grades.</p>
+      <div class="form-grid">
+        <div class="fgrp">
+          <label>Branch</label>
+          <select id="branch">
+            <option value="" disabled selected>Select branch</option>
+            <option value="CSE">CSE</option>
+            <option value="ECE">ECE</option>
+            <option value="EE">EE</option>
+            <option value="ME">ME</option>
+            <option value="CE">CE</option>
+            <option value="Chemical">Chemical</option>
+          </select>
+        </div>
+        <div class="fgrp">
+          <label>College tier</label>
+          <select id="college_tier">
+            <option value="" disabled selected>Select tier</option>
+            <option value="Tier-1">Tier 1</option>
+            <option value="Tier-2">Tier 2</option>
+            <option value="Tier-3">Tier 3</option>
+          </select>
+        </div>
+        <div class="fgrp">
+          <label>CGPA</label>
+          <input type="number" id="cgpa" step="0.01" min="0" max="10" placeholder="e.g. 8.50">
+          <span class="hint">Out of 10.0</span>
+        </div>
+        <div class="fgrp">
+          <label>Backlogs</label>
+          <input type="number" id="backlogs" min="0" max="10" placeholder="0">
+          <span class="hint">Enter 0 if none</span>
+        </div>
+      </div>
+      <div class="btn-row">
+        <button class="btn primary" onclick="goStep(2)">
+          Next — technical skills
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Step 2: Technical -->
+    <div class="step" id="step-2">
+      <div class="step-heading">
+        <div class="icon-wrap teal">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+        </div>
+        <h2>Technical skills</h2>
+      </div>
+      <p class="step-sub">Rate each skill honestly from 1 (beginner) to 10 (expert).</p>
+      <div class="form-grid">
+        <div class="fgrp">
+          <label>Coding skills</label>
+          <div class="slider-row">
+            <input type="range" id="coding_skills" min="1" max="10" step="0.5" value="5" oninput="upSlider('coding_skills')">
+            <span class="sval" id="coding_skills_v">5.0</span>
+          </div>
+        </div>
+        <div class="fgrp">
+          <label>DSA score</label>
+          <div class="slider-row">
+            <input type="range" id="dsa_score" min="1" max="10" step="0.5" value="5" oninput="upSlider('dsa_score')">
+            <span class="sval" id="dsa_score_v">5.0</span>
+          </div>
+        </div>
+        <div class="fgrp">
+          <label>ML knowledge</label>
+          <div class="slider-row">
+            <input type="range" id="ml_knowledge" min="1" max="10" step="0.5" value="5" oninput="upSlider('ml_knowledge')">
+            <span class="sval" id="ml_knowledge_v">5.0</span>
+          </div>
+        </div>
+        <div class="fgrp">
+          <label>System design</label>
+          <div class="slider-row">
+            <input type="range" id="system_design" min="1" max="10" step="0.5" value="5" oninput="upSlider('system_design')">
+            <span class="sval" id="system_design_v">5.0</span>
+          </div>
+        </div>
+        <div class="fgrp">
+          <label>Aptitude</label>
+          <div class="slider-row">
+            <input type="range" id="aptitude_score" min="1" max="10" step="0.5" value="5" oninput="upSlider('aptitude_score')">
+            <span class="sval" id="aptitude_score_v">5.0</span>
+          </div>
+        </div>
+        <div class="fgrp">
+          <label>Communication</label>
+          <div class="slider-row">
+            <input type="range" id="communication_skills" min="1" max="10" step="0.5" value="5" oninput="upSlider('communication_skills')">
+            <span class="sval" id="communication_skills_v">5.0</span>
+          </div>
+        </div>
+      </div>
+      <div class="btn-row">
+        <button class="btn" onclick="goStep(1)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+          Back
+        </button>
+        <button class="btn primary" onclick="goStep(3)">
+          Next — experience
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Step 3: Experience -->
+    <div class="step" id="step-3">
+      <div class="step-heading">
+        <div class="icon-wrap green">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="6"/><path d="M15.477 12.89L17 22l-5-3-5 3 1.523-9.11"/></svg>
+        </div>
+        <h2>Experience &amp; activities</h2>
+      </div>
+      <p class="step-sub">How active have you been outside the classroom?</p>
+      <div class="form-grid">
+        <div class="fgrp">
+          <label>Internships</label>
+          <input type="number" id="internships" min="0" placeholder="0">
+          <span class="hint">Number completed</span>
+        </div>
+        <div class="fgrp">
+          <label>Projects</label>
+          <input type="number" id="projects_count" min="0" placeholder="0">
+          <span class="hint">Personal / academic</span>
+        </div>
+        <div class="fgrp">
+          <label>Certifications</label>
+          <input type="number" id="certifications" min="0" placeholder="0">
+          <span class="hint">Total earned</span>
+        </div>
+        <div class="fgrp">
+          <label>Hackathons</label>
+          <input type="number" id="hackathons" min="0" placeholder="0">
+          <span class="hint">Participated in</span>
+        </div>
+        <div class="fgrp">
+          <label>Open source contributions</label>
+          <input type="number" id="open_source_contributions" min="0" placeholder="0">
+          <span class="hint">PRs / repos</span>
+        </div>
+        <div class="fgrp">
+          <label>Extracurriculars</label>
+          <input type="number" id="extracurriculars" min="0" placeholder="0">
+          <span class="hint">Clubs, sports, events</span>
+        </div>
+      </div>
+      <div class="btn-row">
+        <button class="btn" onclick="goStep(2)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+          Back
+        </button>
+        <button class="btn primary" onclick="submitPrediction()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          Predict my placement
+        </button>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Result page -->
+  <div id="result-page">
+
+    <div id="verdict-card" class="verdict-card">
+      <div class="verdict-icon-wrap" id="v-icon-wrap">
+        <svg id="v-icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></svg>
+      </div>
+      <div class="verdict-title" id="v-title"></div>
+      <div class="verdict-sub"   id="v-sub"></div>
+      <div class="conf-row">
+        <span>Model confidence</span>
+        <span id="v-conf-pct"></span>
+      </div>
+      <div class="conf-track">
+        <div class="conf-fill" id="v-conf-fill"></div>
+      </div>
+    </div>
+
+    <div class="dash-grid">
+
+      <div class="dash-card">
+        <div class="dash-card-title">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10v6M2 10l10-5 10 5-10 5-10-5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>
+          Academic
+        </div>
+        <div class="stat-row"><span class="stat-lbl">CGPA</span><span class="stat-val" id="d-cgpa">—</span></div>
+        <div class="stat-row"><span class="stat-lbl">Branch</span><span class="stat-val" id="d-branch">—</span></div>
+        <div class="stat-row"><span class="stat-lbl">College tier</span><span class="stat-val" id="d-tier">—</span></div>
+        <div class="stat-row"><span class="stat-lbl">Backlogs</span><span class="stat-val" id="d-backlogs">—</span></div>
+      </div>
+
+      <div class="dash-card">
+        <div class="dash-card-title">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="6"/><path d="M15.477 12.89L17 22l-5-3-5 3 1.523-9.11"/></svg>
+          Experience
+        </div>
+        <div class="stat-row"><span class="stat-lbl">Internships</span><span class="stat-val" id="d-internships">—</span></div>
+        <div class="stat-row"><span class="stat-lbl">Projects</span><span class="stat-val" id="d-projects">—</span></div>
+        <div class="stat-row"><span class="stat-lbl">Certifications</span><span class="stat-val" id="d-certs">—</span></div>
+        <div class="stat-row"><span class="stat-lbl">Hackathons</span><span class="stat-val" id="d-hackathons">—</span></div>
+      </div>
+
+      <div class="dash-card full">
+        <div class="dash-card-title">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+          Technical skills profile
+        </div>
+        <div class="chart-wrap">
+          <canvas id="radarChart"></canvas>
+        </div>
+      </div>
+
+    </div>
+
+    <div class="btn-row">
+      <button class="btn" onclick="resetAll()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 .49-3.5"/></svg>
+        Predict again
+      </button>
+    </div>
+
+  </div>
+
+  <!-- Footer -->
+  <div class="footer">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+    Built with Python &middot; Scikit-learn &middot; Flask &nbsp;&mdash;&nbsp; Ankit Sinha
+  </div>
+
+</div>
+
+<script>
+  function upSlider(id) {
+    const val = parseFloat(document.getElementById(id).value).toFixed(1);
+    document.getElementById(id + '_v').textContent = val;
+  }
+
+  function goStep(n) {
+    if (n === 2) {
+      const b  = document.getElementById('branch').value;
+      const t  = document.getElementById('college_tier').value;
+      const c  = document.getElementById('cgpa').value;
+      const bk = document.getElementById('backlogs').value;
+      if (!b || !t || !c || bk === '') {
+        alert('Please fill in all fields before continuing.');
+        return;
+      }
+    }
+    document.querySelectorAll('.step').forEach(s => s.classList.remove('active'));
+    const el = document.getElementById('step-' + n);
+    if (el) el.classList.add('active');
+    updateProg(n);
+  }
+
+  function updateProg(s) {
+    document.getElementById('bar-fill').style.width = (s / 4 * 100) + '%';
+    ['1','2','3','4'].forEach(i => {
+      const l = document.getElementById('lbl-' + i);
+      l.className = 'slbl';
+      if (parseInt(i) === s) l.classList.add('active');
+      if (parseInt(i) < s)  l.classList.add('done');
+    });
+  }
+
+  let radarInst = null;
+
+  function submitPrediction() {
+    const expFields = ['internships','projects_count','certifications','hackathons','open_source_contributions','extracurriculars'];
+    for (const f of expFields) {
+      if (document.getElementById(f).value === '') {
+        alert('Please fill in all fields before predicting.');
+        return;
+      }
+    }
+    const payload = {
+      branch:                    document.getElementById('branch').value,
+      college_tier:              document.getElementById('college_tier').value,
+      cgpa:                      parseFloat(document.getElementById('cgpa').value),
+      backlogs:                  parseInt(document.getElementById('backlogs').value),
+      coding_skills:             parseFloat(document.getElementById('coding_skills').value),
+      dsa_score:                 parseFloat(document.getElementById('dsa_score').value),
+      ml_knowledge:              parseFloat(document.getElementById('ml_knowledge').value),
+      system_design:             parseFloat(document.getElementById('system_design').value),
+      aptitude_score:            parseFloat(document.getElementById('aptitude_score').value),
+      communication_skills:      parseFloat(document.getElementById('communication_skills').value),
+      internships:               parseInt(document.getElementById('internships').value),
+      projects_count:            parseInt(document.getElementById('projects_count').value),
+      certifications:            parseInt(document.getElementById('certifications').value),
+      hackathons:                parseInt(document.getElementById('hackathons').value),
+      open_source_contributions: parseInt(document.getElementById('open_source_contributions').value),
+      extracurriculars:          parseInt(document.getElementById('extracurriculars').value),
+    };
+    fetch('/predict', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    })
+    .then(r => r.json())
+    .then(data => showResult(data, payload))
+    .catch(() => alert('Something went wrong. Make sure Flask is running.'));
+  }
+
+  function showResult(data, p) {
+    document.getElementById('steps-body').style.display = 'none';
+    document.getElementById('prog-wrap').style.display  = 'none';
+    document.getElementById('result-page').style.display = 'block';
+
+    const placed = data.prediction === 1;
+    const card   = document.getElementById('verdict-card');
+    card.className = 'verdict-card ' + (placed ? 'placed' : 'not-placed');
+
+    const iconSvg = document.getElementById('v-icon-svg');
+    if (placed) {
+      iconSvg.innerHTML = '<polyline points="20 6 9 17 4 12"/>';
+    } else {
+      iconSvg.innerHTML = '<line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>';
+    }
+
+    document.getElementById('v-title').textContent = placed ? 'Likely to be placed!' : 'Placement uncertain';
+    document.getElementById('v-sub').textContent   = placed
+      ? 'Your profile looks strong. Keep building on your skills!'
+      : 'There are areas to improve — focus on DSA, projects, and internships.';
+
+    const conf = data.confidence || 72;
+    document.getElementById('v-conf-pct').textContent = conf + '%';
+    setTimeout(() => {
+      document.getElementById('v-conf-fill').style.width = conf + '%';
+    }, 100);
+
+    document.getElementById('d-cgpa').textContent       = p.cgpa;
+    document.getElementById('d-branch').textContent     = p.branch;
+    document.getElementById('d-tier').textContent       = p.college_tier;
+    document.getElementById('d-backlogs').textContent   = p.backlogs;
+    document.getElementById('d-internships').textContent = p.internships;
+    document.getElementById('d-projects').textContent   = p.projects_count;
+    document.getElementById('d-certs').textContent      = p.certifications;
+    document.getElementById('d-hackathons').textContent = p.hackathons;
+
+    if (radarInst) radarInst.destroy();
+    const ctx = document.getElementById('radarChart').getContext('2d');
+    radarInst = new Chart(ctx, {
+      type: 'radar',
+      data: {
+        labels: ['Coding', 'DSA', 'ML', 'System design', 'Aptitude', 'Communication'],
+        datasets: [{
+          label: 'Your skills',
+          data: [
+            p.coding_skills, p.dsa_score, p.ml_knowledge,
+            p.system_design, p.aptitude_score, p.communication_skills
+          ],
+          backgroundColor: 'rgba(37,99,235,0.1)',
+          borderColor: '#2563EB',
+          pointBackgroundColor: '#2563EB',
+          pointBorderColor: '#fff',
+          pointRadius: 5,
+          pointBorderWidth: 2,
+          borderWidth: 2,
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        scales: {
+          r: {
+            min: 0, max: 10,
+            ticks: { stepSize: 2, font: { size: 10, family: 'Inter' }, color: '#94A3B8' },
+            pointLabels: { font: { size: 12, weight: '600', family: 'Inter' }, color: '#334155' },
+            grid:        { color: '#E2E8F0' },
+            angleLines:  { color: '#E2E8F0' },
+          }
+        },
+        plugins: { legend: { display: false } }
+      }
+    });
+  }
+
+  function resetAll() {
+    document.getElementById('result-page').style.display  = 'none';
+    document.getElementById('steps-body').style.display   = 'block';
+    document.getElementById('prog-wrap').style.display    = 'block';
+
+    document.getElementById('branch').value       = '';
+    document.getElementById('college_tier').value = '';
+    ['cgpa','backlogs','internships','projects_count','certifications',
+     'hackathons','open_source_contributions','extracurriculars'].forEach(id => {
+      document.getElementById(id).value = '';
+    });
+    ['coding_skills','dsa_score','ml_knowledge','system_design','aptitude_score','communication_skills'].forEach(id => {
+      document.getElementById(id).value = 5;
+      upSlider(id);
+    });
+
+    document.querySelectorAll('.step').forEach(s => s.classList.remove('active'));
+    document.getElementById('step-1').classList.add('active');
+    updateProg(1);
+  }
+</script>
+</body>
+</html>
